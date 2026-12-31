@@ -30,7 +30,7 @@ function draw(){var s2=JSON.stringify([st.phase,st.photos,st.myVote,ADMIN?st.vot
   [['upload','1. Приймати фото'],['vote','2. Почати голосування'],['done','3. Завершити й показати переможця']].forEach(function(x){a.appendChild(btn((ph===x[0]?'● ':'')+x[1],ph===x[0]?'':'alt',function(){busy=true;call('setPhase',[ADMIN,x[0]],show)}))});top.appendChild(a)}
  else if(!me&&ph!=='done'){var b=el('div','box');b.appendChild(el('label','',"Твоє ім'я та прізвище"));var i=el('input');i.type='text';i.maxLength=40;b.appendChild(i);
   b.appendChild(btn('Далі','',function(){var v=i.value.replace(/^ +| +$/g,'');if(v.length<2)return say("Напиши ім'я та прізвище");me=v;try{localStorage.setItem('look_name',v)}catch(e){}sig='';draw();refresh()}));top.appendChild(b)}
- else if(ph!=='done'){var c=el('div','box');c.appendChild(el('p','',me+(mine?', твоє фото вже в конкурсі.'+(ph==='upload'?' Чекай на старт голосування: кнопки з\'являться під фото на цій сторінці.':''):'')));
+ else if(ph!=='done'){var c=el('div','box');c.appendChild(el('p','',me+(mine?', твоє фото вже в конкурсі.'+(ph==='upload'?' Чекаємо на фото всіх, і будемо грати! Коли всі додадуть, тут з\'являться кнопки, і кожен обере один найкращий лук.':''):'')));
   if(!mine){var l=el('label','file','Додати моє фото'),f=el('input');f.type='file';f.accept='image/*';f.style.display='none';f.onchange=function(){if(f.files[0]&&!busy)send(f.files[0],l)};l.appendChild(f);c.appendChild(l)}
   if(!mine&&!st.myVote)c.appendChild(btn("Змінити ім'я",'alt',function(){me='';try{localStorage.removeItem('look_name')}catch(e){}sig='';draw()}));
   if(st.myVote)c.appendChild(el('p','','Твій голос зараховано.'));top.appendChild(c)}
@@ -43,6 +43,6 @@ function draw(){var s2=JSON.stringify([st.phase,st.photos,st.myVote,ADMIN?st.vot
 function send(file,label){busy=true;label.textContent='Завантажую фото…';var u=URL.createObjectURL(file),im=new Image();
  im.onerror=function(){busy=false;sig='';draw();say('Не вдалося відкрити фото, спробуй інше')};
  im.onload=function(){var k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
- call('addPhoto',[me,dev,c.toDataURL('image/jpeg',.7)],function(s){show(s);say('Фото додано')})};im.src=u}
+ call('addPhoto',[me,dev,c.toDataURL('image/jpeg',.7)],function(s){show(s);say('Є! Чекаємо на фото всіх, і будемо грати')})};im.src=u}
 refresh();setInterval(refresh,12000+Math.random()*6000);
 </script></body></html>
