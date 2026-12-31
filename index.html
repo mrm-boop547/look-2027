@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Найкращий лук вечора</title><style>
+*{box-sizing:border-box}body{margin:0;background:#17101f;color:#fff;font:17px/1.4 -apple-system,Roboto,Arial,sans-serif}
+main{max-width:560px;margin:0 auto;padding:24px 16px 60px}h1{font-size:32px;line-height:1.1;margin:0 0 6px;color:#ff4fb4}
+p{margin:0 0 16px;color:#d6cbe0}.box{background:#271b33;border-radius:16px;padding:16px;margin:0 0 18px}
+input[type=text]{width:100%;font-size:18px;padding:13px;border-radius:10px;border:2px solid #6b5480;background:#17101f;color:#fff;margin:6px 0 12px}
+button,.file{display:block;width:100%;text-align:center;font:700 17px/1.2 -apple-system,Roboto,Arial,sans-serif;padding:15px;border:0;border-radius:12px;background:#ff4fb4;color:#1d0615;cursor:pointer}
+button.alt{background:#473459;color:#fff;margin-top:8px}button:disabled{opacity:.5}
+.card{background:#271b33;border-radius:16px;overflow:hidden;margin:0 0 18px}.card img{display:block;width:100%;min-height:220px;background:#33243f}
+.card div{padding:14px}.nm{font-weight:700;font-size:19px;margin:0 0 10px;color:#fff}.win{outline:4px solid #ffd84a}
+#msg{position:fixed;left:16px;right:16px;bottom:16px;background:#fff;color:#17101f;padding:14px;border-radius:12px;display:none;text-align:center;font-weight:700}
+</style></head><body><main><h1>Найкращий лук вечора</h1><p id="sub">Завантажую…</p><div id="top"></div><div id="list"></div></main><div id="msg"></div>
+<script>
+var API='https://script.google.com/macros/s/AKfycbyO9e-s5_z7POWaFG36tbDc5Z4EQryZGijjzmXRbHHXkoE1fzzBEiSFVHuU2Xnj4cIZ/exec',ADMIN=(location.hash.match(/admin=([\w-]+)/)||[])[1]||'',me='',dev='',st=null,cache={},queue=[],pulling=false,busy=false,sig='';
+try{me=localStorage.getItem('look_name')||'';dev=localStorage.getItem('look_dev')||''}catch(e){}
+if(!dev){while(dev.length<20)dev+=Math.random().toString(36).slice(2);dev=dev.slice(0,24);try{localStorage.setItem('look_dev',dev)}catch(e){}}
+function api(fn,args,ok,bad,left){if(left==null)left=4;fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({fn:fn,args:args})}).then(function(r){return r.json()}).then(function(r){setTimeout(function(){r.err?bad(r.err):ok(r.ok)},0)},function(){if(left<1)return bad("Слабкий зв'язок. Спробуй ще раз");setTimeout(function(){api(fn,args,ok,bad,left-1)},(5-left)*1200+Math.random()*1500)})}
+function $(i){return document.getElementById(i)}
+function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
+var mt;function say(t){var m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(mt);mt=setTimeout(function(){m.style.display='none'},4000)}
+function call(fn,args,ok){api(fn,args,function(x){busy=false;ok(x)},function(e){busy=false;sig='';say(e);if(st)draw()})}
+function show(s){st=s;draw()}
+var asking=false;function refresh(){if(busy||asking||document.hidden)return;asking=true;api('getState',[me,dev,ADMIN],function(s){asking=false;var i=document.querySelector('input[type=text]');if(!busy&&!(i&&(i.value||i===document.activeElement)))show(s)},function(e){asking=false;if(!st)$('sub').textContent=e},1)}
+function img(id,node){if(cache[id]){node.src=cache[id];return}node.setAttribute('data-id',id);if(queue.indexOf(id)<0)queue.push(id);setTimeout(pull,0)}
+function pull(){if(pulling||!queue.length)return;pulling=true;var ids=queue.slice(0,4);api('getPhotos',[ids],function(d){pulling=false;queue=queue.filter(function(x){return ids.indexOf(x)<0});for(var id in d){cache[id]=d[id];var a=document.querySelectorAll('img[data-id="'+id+'"]');for(var i=0;i<a.length;i++)a[i].src=d[id]}pull()},function(){pulling=false;setTimeout(pull,4000)})}
+function btn(t,c,f){var b=el('button',c,t);b.onclick=function(){if(busy)return;f(b)};return b}
+function draw(){var s2=JSON.stringify(st)+me;if(s2===sig)return;sig=s2;
+ var top=$('top'),list=$('list'),ph=st.phase,mine=st.photos.filter(function(p){return p.mine})[0];top.innerHTML='';list.innerHTML='';
+ $('sub').textContent=ph==='upload'?'Додай фото свого образу. Одна людина, одне фото.':ph==='vote'?'Обери один образ. Змінити голос не можна.':'Голосування завершено.';
+ if(ADMIN){var a=el('div','box');a.appendChild(el('p','','Організатор. Фото: '+st.photos.length+', голосів: '+st.votes));
+  [['upload','1. Приймати фото'],['vote','2. Почати голосування'],['done','3. Завершити й показати переможця']].forEach(function(x){a.appendChild(btn((ph===x[0]?'● ':'')+x[1],ph===x[0]?'':'alt',function(){busy=true;call('setPhase',[ADMIN,x[0]],show)}))});top.appendChild(a)}
+ else if(!me&&ph!=='done'){var b=el('div','box');b.appendChild(el('label','',"Твоє ім'я та прізвище"));var i=el('input');i.type='text';i.maxLength=40;b.appendChild(i);
+  b.appendChild(btn('Далі','',function(){var v=i.value.replace(/^ +| +$/g,'');if(v.length<2)return say("Напиши ім'я та прізвище");me=v;try{localStorage.setItem('look_name',v)}catch(e){}sig='';draw();refresh()}));top.appendChild(b)}
+ else if(ph!=='done'){var c=el('div','box');c.appendChild(el('p','',me+(mine?', твоє фото вже в конкурсі.':'')));
+  if(!mine){var l=el('label','file','Додати моє фото'),f=el('input');f.type='file';f.accept='image/*';f.style.display='none';f.onchange=function(){if(f.files[0]&&!busy)send(f.files[0],l)};l.appendChild(f);c.appendChild(l)}
+  if(!mine&&!st.myVote)c.appendChild(btn("Змінити ім'я",'alt',function(){me='';try{localStorage.removeItem('look_name')}catch(e){}sig='';draw()}));
+  if(st.myVote)c.appendChild(el('p','','Твій голос зараховано.'));top.appendChild(c)}
+ var ps=st.photos.slice(),max=0;if(ph==='done'){ps.sort(function(x,y){return y.votes-x.votes});max=ps.length?ps[0].votes:0}
+ ps.forEach(function(p){var w=ph==='done'&&max>0&&p.votes===max,d=el('div','card'+(w?' win':'')),im=el('img');im.alt=p.name;img(p.id,im);d.appendChild(im);var t=el('div');
+  t.appendChild(el('p','nm',(w?'🏆 ':'')+p.name+(p.votes!=null?' · голосів: '+p.votes:'')));
+  if(ph==='vote'&&!ADMIN&&me){if(st.myVote===p.id)t.appendChild(el('p','','✓ Твій вибір'));else if(!st.myVote&&!p.mine)t.appendChild(btn('Голосую за цей образ','',function(b){if(b.getAttribute('data-sure')){busy=true;b.disabled=true;b.textContent='Зберігаю…';call('vote',[me,dev,p.id],show)}else{b.setAttribute('data-sure','1');b.textContent='Точно? Натисни ще раз'}}))}
+  if(ADMIN&&ph!=='done')t.appendChild(btn('Прибрати фото','alt',function(b){if(b.getAttribute('data-sure')){busy=true;call('removePhoto',[ADMIN,p.id],show)}else{b.setAttribute('data-sure','1');b.textContent='Точно прибрати?'}}));
+  d.appendChild(t);list.appendChild(d)})}
+function send(file,label){busy=true;label.textContent='Завантажую фото…';var u=URL.createObjectURL(file),im=new Image();
+ im.onerror=function(){busy=false;sig='';draw();say('Не вдалося відкрити фото, спробуй інше')};
+ im.onload=function(){var k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+ call('addPhoto',[me,dev,c.toDataURL('image/jpeg',.7)],function(s){show(s);say('Фото додано')})};im.src=u}
+refresh();setInterval(refresh,12000+Math.random()*6000);
+</script></body></html>
